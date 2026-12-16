@@ -110,6 +110,7 @@ footer a{color:inherit;margin-right:22px;text-decoration:none}footer a:hover{col
 .paper{background:#fff;color:#0c0e14;border-radius:28px;box-shadow:0 0 0 1px var(--line),0 24px 60px -30px rgb(23 38 31/.35);padding:clamp(22px,3vw,40px);font-size:14.500px;line-height:1.5;overflow-wrap:anywhere;position:sticky;top:84px;min-height:560px}
 .paper .head{display:flex;justify-content:space-between;gap:24px;margin-bottom:34px}.paper .head img{max-height:64px;max-width:180px}
 .paper h2{margin:0;font-size:2.1rem;letter-spacing:-.045em}.paper .pre{white-space:pre-line;margin:0}.paper .two{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
+.paper .sign{margin-top:46px}.paper .sign>div{border-top:1px solid #17261f;padding-top:6px}
 .paper small{display:block;color:#5b6070;font-size:.85rem}
 .paper table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.paper th{text-align:left;font-weight:500;color:#5b6070;font-size:.88rem;border-bottom:1px solid #0c0e14;padding:8px 8px 8px 0}.paper td{border-bottom:1px solid #e2e4ec;padding:11px 8px 11px 0;vertical-align:top}
 .paper .r{text-align:right;white-space:nowrap;padding-right:0;padding-left:8px}.paper .tot{margin:18px 0 26px auto;width:min(100%,290px)}.paper .tot td{border:0;padding:4px 0}.paper .tot tr:last-child td{border-top:1px solid #0c0e14;font-weight:600;font-size:1.3rem;letter-spacing:-.025em;padding-top:11px}

@@ -59,7 +59,7 @@ const views = {
   },
   paypal(v, m) {
     if (v.percent >= 100) return { ask: 'Enter a percentage fee below 100.' };
-    const p = v.percent + v.cross, r = calc.paymentFee({ ...v, percent: p });
+    const p = v.percent + v.cross + (v.conv || 0), r = calc.paymentFee({ ...v, percent: p });
     const rows = [['Client pays', m(r.charge)], [`Fee: ${num(p, 2)}% + ${m(v.fixed)}`, '− ' + m(r.fee)]];
     return v.mode === 'receive'
       ? { rows: [['You want to receive', m(v.amount)], [`Fee: ${num(p, 2)}% + ${m(v.fixed)}`, '+ ' + m(r.fee)]], total: ['Ask the client for', m(r.charge)], note: `The fee works out at ${num(r.effective, 2)}% of the payment.` }
@@ -82,6 +82,60 @@ const views = {
     return { rows: [['Day rate', m(v.rate)], [`Days billed (260 − ${num(off, 0)})`, '× ' + num(r.days, 0)], ['Billed in a year', m(r.gross)], [`Benefits and overheads, ${num(v.uplift)}%`, '− ' + m(r.gross - r.salary)]], total: ['Matching salary', m(r.salary)], note: `Your rate is ${m(r.hour)} an hour over a ${num(v.hoursDay)}-hour day.` };
   },
 };
+Object.assign(views, {
+  hours(v, m) {
+    const unit = +v.unit, r = calc.billable({ lines: v.lines, unit, up: v.round === 'up', rate: v.rate });
+    if (!r.entries.length) return { ask: 'Enter one task per line, starting with the time.' };
+    const rows = r.entries.slice(0, 60).map(e => [e.text || 'Entry', `${clock(e.minutes)} → ${dec(e.billed)}`]);
+    if (r.entries.length > 60) rows.push([`${r.entries.length - 60} more entries`, 'included']);
+    rows.push(['Time worked', clock(r.worked)], ['Hours to bill', dec(r.billed)], ['Hourly rate', '× ' + m(v.rate)]);
+    return { rows, total: ['Amount to bill', m(r.amount)], note: skipNote(r.skipped) };
+  },
+  decimal(v) {
+    const r = calc.billable({ lines: v.lines, unit: 0, up: true, rate: 0 });
+    if (!r.entries.length) return { ask: 'Enter a time, such as 45, 1:25 or 1h 25m.' };
+    const rows = r.entries.slice(0, 100).map(e => [clock(e.minutes) + (e.text ? ' ' + e.text : ''), dec(e.minutes)]);
+    if (r.entries.length > 100) rows.push([`${r.entries.length - 100} more entries`, 'included']);
+    return { rows, total: [r.entries.length > 1 ? 'Total decimal hours' : 'Decimal hours', dec(r.worked)], note: [`${num(r.worked, 2)} minutes, or ${clock(r.worked)} in hours and minutes.`, skipNote(r.skipped)].filter(Boolean).join(' ') };
+  },
+  due(v, m) {
+    if (!v.issued) return { ask: 'Enter the invoice date.' };
+    const net = v.terms === 'custom' ? Math.floor(v.days) : +v.terms, due = calc.dueDate({ issued: v.issued, net, eom: v.eom, weekday: v.weekday });
+    const rows = [['Invoice date', day(v.issued)], ['Terms', net ? `Net ${net}${v.eom ? ' from the end of the month' : ''}` : v.eom ? 'End of month' : 'Due on receipt']], left = calc.daysBetween(isoDay(0), due), span = calc.daysBetween(v.issued, due);
+    if (v.discount && v.within < span) rows.push([`Early payment by ${day(calc.addDays(v.issued, Math.floor(v.within)))}`, m(v.amount * (1 - v.discount / 100))], ['Saved by paying early', m(v.amount * v.discount / 100)], ['Same as a yearly return of', num(calc.discountApr(v.discount, v.within, span)) + '%']);
+    return { rows, total: ['Due date', day(due)], note: `${new Date(due + 'T12:00').toLocaleDateString(undefined, { weekday: 'long' })}, ${left > 0 ? `${left} ${left === 1 ? 'day' : 'days'} from today` : left ? `${-left} ${left === -1 ? 'day' : 'days'} ago` : 'today'}.` };
+  },
+  bdays(v) {
+    if (!v.from || (v.direction === 'count' && !v.to)) return { ask: 'Enter your dates to see the result.' };
+    const holidays = v.holidays.match(/\d{4}-\d\d-\d\d/g) || [], names = { satsun: 'Saturdays and Sundays', frisat: 'Fridays and Saturdays', sun: 'Sundays', none: 'Weekend days' };
+    if (v.direction === 'add') { const d = calc.addBusinessDays({ ...v, count: Math.min(v.count, 20000), holidays }); return { rows: [['Start date', day(v.from)], ['Business days to add', '+ ' + num(Math.floor(v.count), 0)], ['Calendar days that takes', num(calc.daysBetween(v.from, d), 0)]], total: ['End date', day(d)], note: new Date(d + 'T12:00').toLocaleDateString(undefined, { weekday: 'long' }) + '.' }; }
+    if (Math.abs(calc.daysBetween(v.from, v.to)) > 40000) return { ask: 'Choose dates within 100 years of each other.' };
+    const r = calc.businessDays({ ...v, holidays });
+    return { rows: [['Calendar days', num(r.total, 0)], [names[v.weekend], '− ' + num(r.weekends, 0)], ['Holidays on working days', '− ' + num(r.hols, 0)]], total: ['Business days', num(r.work, 0)], note: `At 8 hours a day, that is ${num(r.work * 8, 0)} working hours.` };
+  },
+  upwork(v) {
+    const m = n => money(n, 'USD'), r = calc.upwork(v);
+    if (v.view === 'client') return { rows: [['Freelancer’s price', m(v.amount)], [`Marketplace fee, ${num(v.clientFee, 2)}%`, '+ ' + m(r.fee)], ['Contract initiation fee', '+ ' + m(v.start)]], total: ['Client pays', m(r.total)], note: 'Taxes may be added, depending on where the client is.' };
+    const fee = [`Upwork service fee, ${num(v.fee, 2)}%`, (v.view === 'bid' ? '+ ' : '− ') + m(r.fee)], w = v.withdrawal ? [['Withdrawal fee', (v.view === 'bid' ? '+ ' : '− ') + m(v.withdrawal)]] : [];
+    return v.view === 'bid' ? { rows: [['You want to keep', m(v.amount)], fee, ...w], total: ['Bid', m(r.bid)], note: 'Connects for the proposal are paid separately.' } : { rows: [['Client pays you', m(v.amount)], fee, ...w], total: ['You keep', m(Math.max(0, r.keep))], note: 'Before income tax. Connects for the proposal are paid separately.' };
+  },
+  markup(v, m) {
+    if (v.solve === 'margin' && v.margin >= 100) return { ask: 'Enter a margin below 100%.' };
+    const r = calc.markup(v), rows = [['Your cost', m(v.cost)], ['Profit', (r.profit < 0 ? '− ' : '+ ') + m(Math.abs(r.profit))], ['Markup on cost', num(r.markup, 2) + '%'], ['Margin on price', num(r.margin, 2) + '%']];
+    return v.solve === 'price' ? { rows: [rows[0], ['Your price', m(v.price)], rows[1], rows[2]], total: ['Profit margin', num(r.margin, 2) + '%'], note: r.profit < 0 ? 'This price is below your cost.' : `You keep ${m(r.profit)} from each sale before overheads and tax.` } : { rows, total: ['Price to charge', m(r.price)], note: `A ${num(r.markup)}% markup is the same as a ${num(r.margin)}% margin.` };
+  },
+  setax(v) {
+    const m = n => money(n, 'USD'), r = calc.selfEmployment({ ...v, year: +v.year });
+    const rows = [['Profit', m(r.profit)], ['Taxable share, 92.35%', m(r.base)]];
+    if (!r.total) return { rows, total: ['Self-employment tax', m(0)], note: 'Self-employment tax starts once the taxable share reaches $400.' };
+    rows.push(['Social Security, 12.4%', m(r.ss)], ['Medicare, 2.9%', '+ ' + m(r.medicare)]);
+    if (r.extra) rows.push(['Additional Medicare, 0.9%', '+ ' + m(r.extra)]);
+    rows.push(['Deductible half', m(r.deduction)]);
+    return { rows, total: ['Self-employment tax', m(r.total)], note: `That is ${num(r.total / r.profit * 100)}% of your profit, or ${m(r.total / 4)} a quarter. Income tax is separate.` };
+  },
+});
+const dec = min => (min / 60).toFixed(2), clock = min => { const t = Math.round(min); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const skipNote = s => s.length ? `Start these lines with a time to include them: ${s.slice(0, 3).join('; ')}${s.length > 3 ? '…' : ''}` : '';
 export function drawSum(box, out) {
   const body = $('tbody', box), note = $('.note', box);
   body.replaceChildren();

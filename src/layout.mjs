@@ -10,7 +10,9 @@ export const num = (n, l, v, { unit, hint, show, max, step = 'any' } = {}) => {
 export const sel = (n, l, opts, { hint, show } = {}) => `<div${show ? ` data-show="${show}"` : ''}><label for="${n}">${l}${hint ? `<span class="hint">${hint}</span>` : ''}</label><select id="${n}" name="${n}">${opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>`;
 // Segmented control for two-way choices.
 export const seg = (n, l, opts) => `<fieldset class="seg full"><legend>${l}</legend><div>${opts.map(([v, t], i) => `<input type="radio" name="${n}" id="${n}-${v}" value="${v}"${i ? '' : ' checked'}><label for="${n}-${v}">${t}</label>`).join('')}</div></fieldset>`;
-export const date = (n, l, day) => `<div><label for="${n}">${l}</label><input type="date" id="${n}" name="${n}" data-day="${day}"></div>`;
+export const area = (n, l, v, { hint, rows = 6, show } = {}) => `<div class="full"${show ? ` data-show="${show}"` : ''}><label for="${n}">${l}${hint ? `<span class="hint">${hint}</span>` : ''}</label><textarea id="${n}" name="${n}" rows="${rows}">${v}</textarea></div>`;
+export const check = (n, l, on) => `<label class="check"><input type="checkbox" name="${n}"${on ? ' checked' : ''}> ${l}</label>`;
+export const date = (n, l, day, show) => `<div${show ? ` data-show="${show}"` : ''}><label for="${n}">${l}</label><input type="date" id="${n}" name="${n}" data-day="${day}"></div>`;
 export const sum = (title, buttons = true, extra = '') => `<section class="sum" aria-label="${title}"><h2>${title}</h2><p class="answer"><span></span><b></b></p><table><tbody></tbody></table><p class="note" aria-live="polite"></p>${buttons ? `<div class="btns"><button type="button" class="pri" data-act="copy">Copy result</button><button type="button" data-act="link">Copy link</button><button type="button" data-act="reset">Reset</button></div>` : ''}${extra}</section>`;
 export const calcTool = (id, fields, extra = '') => `<div class="tool" data-tool="${id}"><form class="fields" autocomplete="off">${fields.join('')}</form>${sum('The sum', true, extra)}</div>`;
 

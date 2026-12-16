@@ -74,3 +74,49 @@ test('time zones follow daylight saving', () => {
   const i = h('2026-12-16', 'Asia/Kolkata'); assert.deepEqual([i.hour, i.minute], [19, 30]);
   assert.equal(h('2026-12-16', 'Australia/Sydney').date, '2026-12-17');
 });
+test('durations are read in every common format', () => {
+  const m = s => c.parseDuration(s)?.minutes;
+  assert.deepEqual(['1:25 Call', '1h 25m edits', '1.5 hours', '85 min', '85', '2h', '0:06', '45m email', '2 hrs 5 mins'].map(m), [85, 85, 90, 85, 85, 120, 6, 45, 125]);
+  assert.equal(c.parseDuration('1:25 Call with Ana').text, 'Call with Ana');
+  assert.equal(c.parseDuration('30 mockups').text, 'mockups'); assert.equal(m('2 hats'), 2);
+  assert.equal(m('Email'), undefined);
+});
+test('billable rounding', () => {
+  assert.equal(c.roundUnits(7, 6, true), 12); assert.equal(c.roundUnits(12, 6, true), 12); assert.equal(c.roundUnits(8, 6, false), 6);
+  const r = c.billable({ lines: '7\n1:25 Call\nnotes\n', unit: 6, up: true, rate: 100 });
+  assert.equal(r.billed, 102); assert.equal(r.worked, 92); assert.equal(r.amount, 170); assert.deepEqual(r.skipped, ['notes']);
+});
+test('due dates', () => {
+  const d = o => c.dueDate({ issued: '2026-12-16', net: 30, eom: false, weekday: false, ...o });
+  assert.equal(d(), '2027-01-15'); assert.equal(d({ eom: true }), '2027-01-30'); assert.equal(d({ eom: true, weekday: true }), '2027-02-01');
+  assert.equal(d({ issued: '2028-01-31', net: 29 }), '2028-02-29');
+  near(c.discountApr(2, 10, 30), 37.24);
+});
+test('business days', () => {
+  const b = { from: '2026-12-21', to: '2027-01-01', weekend: 'satsun', holidays: ['2026-12-25', '2027-01-01'], first: true };
+  assert.deepEqual(c.businessDays(b), { work: 8, weekends: 2, hols: 2, total: 12 });
+  assert.equal(c.businessDays({ ...b, first: false }).work, 7);
+  assert.equal(c.businessDays({ ...b, weekend: 'none', holidays: [] }).work, 12);
+  assert.equal(c.addBusinessDays({ ...b, from: '2026-12-24', count: 1 }), '2026-12-28');
+  assert.equal(c.addBusinessDays({ ...b, from: '2026-12-21', count: 8 }), '2027-01-04');
+});
+test('Upwork views', () => {
+  assert.equal(c.upwork({ view: 'keep', amount: 1000, fee: 10, withdrawal: 0.99 }).keep, 899.01);
+  const b = c.upwork({ view: 'bid', amount: 1000, fee: 10, withdrawal: 0.99 }); assert.ok(b.keep >= 1000 && b.keep < 1000.02);
+  assert.equal(c.upwork({ view: 'client', amount: 1000, clientFee: 5, start: 4.99 }).total, 1054.99);
+});
+test('markup and margin', () => {
+  near(c.markup({ solve: 'markup', cost: 80, markup: 25 }).margin, 20); near(c.markup({ solve: 'margin', cost: 80, margin: 20 }).price, 100);
+  near(c.markup({ solve: 'price', cost: 80, price: 100 }).markup, 25);
+});
+test('self-employment tax', () => {
+  const b = { income: 60000, expenses: 10000, wages: 0, year: 2026, status: 'single' };
+  near(c.selfEmployment(b).tax, 7064.775); near(c.selfEmployment(b).deduction, 3532.3875);
+  assert.equal(c.selfEmployment({ ...b, income: 10400 }).tax, 0);
+  near(c.selfEmployment({ ...b, wages: 184500 }).ss, 0);
+  near(c.selfEmployment({ ...b, income: 310000 }).extra, (300000 * .9235 - 200000) * .009);
+  near(c.selfEmployment({ ...b, income: 310000 }).ss, 184500 * .124);
+});
+test('Stripe and PayPal reverse mode never falls short', () => {
+  for (const [p, f] of [[2.9, .3], [1.5, .2], [3, 0], [5.4, .3]]) for (let a = 5; a < 2000; a += 13.13) { const amount = c.round2(a); assert.ok(c.paymentFee({ amount, percent: p, fixed: f, mode: 'receive' }).net >= amount); }
+});

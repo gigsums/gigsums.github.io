@@ -137,3 +137,66 @@ export function localParts(ts, zone) {
   const d = new Date(ts + zoneOffset(ts, zone) * 6e4);
   return { hour: d.getUTCHours(), minute: d.getUTCMinutes(), weekday: d.getUTCDay(), date: d.toISOString().slice(0, 10) };
 }
+
+// Reads "1:25 Call", "1h 25m edits", "1.5 hours", "85 min" or "85" (minutes) from the start of a line.
+export function parseDuration(line) {
+  const s = String(line).trim(); let m;
+  if ((m = /^(\d+):([0-5]\d)(?!\d)/.exec(s))) return { minutes: +m[1] * 60 + +m[2], text: s.slice(m[0].length).trim() };
+  if ((m = /^(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)(?![a-z])(?:\s*(\d+(?:\.\d+)?)\s*(?:minutes?|mins?|m)?(?![a-z\d]))?/i.exec(s))) return { minutes: +m[1] * 60 + +(m[2] || 0), text: s.slice(m[0].length).trim() };
+  if ((m = /^(\d+(?:\.\d+)?)(?:\s*(?:minutes?|mins?|m)(?![a-z]))?(?![\d:])/i.exec(s))) return { minutes: +m[1], text: s.slice(m[0].length).trim() };
+  return null;
+}
+export const roundUnits = (minutes, unit, up) => (unit ? (up ? Math.ceil(minutes / unit - 1e-9) : Math.round(minutes / unit)) * unit : minutes);
+export function billable({ lines, unit, up, rate }) {
+  const entries = [], skipped = [];
+  for (const l of lines.split('\n').filter(x => x.trim())) { const p = parseDuration(l); p ? entries.push({ ...p, billed: roundUnits(p.minutes, unit, up) }) : skipped.push(l.trim()); }
+  const worked = entries.reduce((a, e) => a + e.minutes, 0), billed = entries.reduce((a, e) => a + e.billed, 0);
+  return { entries, skipped, worked, billed, amount: round2(billed / 60 * rate) };
+}
+
+const toTs = iso => Date.parse(iso + 'T00:00Z'), toIso = ts => new Date(ts).toISOString().slice(0, 10), DAY = 864e5;
+export const addDays = (iso, n) => toIso(toTs(iso) + n * DAY);
+export const monthEnd = iso => { const d = new Date(toTs(iso)); return toIso(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)); };
+export function dueDate({ issued, net, eom, weekday }) {
+  let d = addDays(eom ? monthEnd(issued) : issued, net);
+  if (weekday) while ([0, 6].includes(new Date(toTs(d)).getUTCDay())) d = addDays(d, 1);
+  return d;
+}
+// Yearly rate a client gives up by paying on the due date in place of taking the early discount.
+export const discountApr = (percent, within, net) => percent / (100 - percent) * 365 / (net - within) * 100;
+
+export const WEEKENDS = { satsun: [6, 0], frisat: [5, 6], sun: [0], none: [] };
+export function businessDays({ from, to, weekend, holidays, first }) {
+  if (toTs(from) > toTs(to)) [from, to] = [to, from];
+  const off = WEEKENDS[weekend], hol = new Set(holidays); let work = 0, weekends = 0, hols = 0, total = 0;
+  for (let t = toTs(from) + (first ? 0 : DAY); t <= toTs(to); t += DAY) { total++; if (off.includes(new Date(t).getUTCDay())) weekends++; else if (hol.has(toIso(t))) hols++; else work++; }
+  return { work, weekends, hols, total };
+}
+export function addBusinessDays({ from, count, weekend, holidays }) {
+  const off = WEEKENDS[weekend], hol = new Set(holidays); let t = toTs(from), left = Math.floor(count);
+  while (left > 0) { t += DAY; if (!off.includes(new Date(t).getUTCDay()) && !hol.has(toIso(t))) left--; }
+  return toIso(t);
+}
+
+export function upwork({ view, amount, fee, withdrawal, clientFee, start }) {
+  if (view === 'client') return { fee: round2(amount * pct(clientFee)), total: round2(amount + round2(amount * pct(clientFee)) + start) };
+  const bid = view === 'bid' ? Math.ceil(round2((amount + withdrawal) / (1 - pct(fee)) * 100) - 1e-6) / 100 : amount;
+  const taken = round2(bid * pct(fee));
+  return { bid, fee: taken, keep: round2(bid - taken - withdrawal) };
+}
+
+export function markup({ solve, cost, markup: mu, margin, price }) {
+  const p = solve === 'markup' ? cost * (1 + pct(mu)) : solve === 'margin' ? cost / (1 - pct(margin)) : price;
+  const profit = p - cost;
+  return { price: p, profit, markup: cost ? profit / cost * 100 : 0, margin: p ? profit / p * 100 : 0 };
+}
+
+// US Schedule SE: 12.4% up to the wage base (shared with W2 wages), 2.9% on everything, 0.9% extra above the filing threshold.
+export const MEDICARE_THRESHOLD = { single: 200000, joint: 250000, separate: 125000, head: 200000 };
+export function selfEmployment({ income, expenses, wages, year, status }) {
+  const profit = income - expenses, base = Math.max(0, profit) * 0.9235;
+  if (base < 400) return { profit, base, ss: 0, medicare: 0, extra: 0, tax: 0, deduction: 0, total: 0 };
+  const ss = Math.min(base, Math.max(0, WAGE_BASE[year] - wages)) * 0.124, medicare = base * 0.029;
+  const extra = Math.max(0, base - Math.max(0, MEDICARE_THRESHOLD[status] - wages)) * 0.009;
+  return { profit, base, ss, medicare, extra, tax: ss + medicare, deduction: (ss + medicare) / 2, total: ss + medicare + extra };
+}

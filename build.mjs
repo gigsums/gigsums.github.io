@@ -7,13 +7,13 @@ fs.rmSync(out, { recursive: true, force: true });
 const write = (p, s) => { fs.mkdirSync(`${out}/${p}`.replace(/\/[^/]*$/, ''), { recursive: true }); fs.writeFileSync(`${out}/${p}`, s); };
 const by = s => TOOLS.find(t => t.slug === s) ?? (() => { throw Error('Unknown related tool ' + s); })();
 const links = ts => `<ul class="rel">${ts.map(t => `<li><a href="/${t.slug}/"><i aria-hidden="true">${t.demo}</i><b>${t.name}</b>${t.short}</a></li>`).join('')}</ul>`;
-for (const f of ['calc', 'app', 'invoice', 'zones', 'timecard']) write(`assets/${f}.mjs`, fs.readFileSync(`src/${f}.mjs`));
+for (const f of ['calc', 'app', 'document', 'doctypes', 'zones', 'timecard']) write(`assets/${f}.mjs`, fs.readFileSync(`src/${f}.mjs`));
 write('assets/style.css', fs.readFileSync('src/style.css'));
 write('favicon.svg', '<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><rect width="32" height="32" rx="9.500" fill="#1d4434"/><path d="M9 12.500h14M9 19.500h14" stroke="#d5e3d7" stroke-width="3.600" stroke-linecap="round"/></svg>');
 write('.nojekyll', '');
 
 for (const t of TOOLS) {
-  const body = t.custom ? fs.readFileSync(`src/${t.custom.replace('.mjs', '.html')}`, 'utf8').replace('%CUR%', curSelect()) : t.form;
+  const body = t.form ?? fs.readFileSync(`src/${t.custom.replace('.mjs', '.html')}`, 'utf8').replace('%CUR%', curSelect());
   const group = GROUPS.find(g => g[0] === t.group);
   write(`${t.slug}/index.html`, page({
     path: `/${t.slug}/`, title: t.title, desc: t.desc, scripts: [t.custom || 'app.mjs'],

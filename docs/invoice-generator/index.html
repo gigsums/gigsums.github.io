@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#fbfcfb" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0d1210" media="(prefers-color-scheme:dark)">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/style.css">
-<script type="module" src="/assets/invoice.mjs"></script>
+<script type="module" src="/assets/document.mjs"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Invoice generator","url":"https://gigsums.github.io/invoice-generator/","description":"Create a professional invoice and save it as a PDF. Add your logo, VAT, GST (CGST and SGST) or sales tax. Your details stay in your browser.","applicationCategory":"BusinessApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"All tools","item":"https://gigsums.github.io/"},{"@type":"ListItem","position":2,"name":"Invoice generator","item":"https://gigsums.github.io/invoice-generator/"}]}]}</script>
 </head>
 <body>
@@ -18,7 +18,7 @@
 <header class="top"><div class="in"><a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9.500" fill="#1d4434"/><path d="M9 12.500h14M9 19.500h14" stroke="#d5e3d7" stroke-width="3.600" stroke-linecap="round"/></svg>GigSums</a><nav class="main" aria-label="Main"><a href="/#price">Set your price</a><a href="/#paid">Get paid</a><a href="/#time">Plan time and tax</a></nav></div></header>
 <main id="main"><div class="in">
 <p class="crumb"><a href="/">All tools</a> / <a href="/#paid">Get paid</a></p><h1>Invoice generator</h1><p class="lede">Fill it in, check the preview, save the PDF. Your details stay on this device, ready for the next invoice.</p>
-<div data-invoice class="wide inv"><div class="surface">
+<div data-doc="invoice" class="wide inv"><div class="surface">
 <form autocomplete="off">
 <div class="fields">
 <div><label for="from">From</label><textarea id="from" name="from" rows="4" placeholder="Your name, address, email, tax number"></textarea></div>
@@ -38,18 +38,18 @@
 <div><label for="taxType">Tax</label><select id="taxType" name="taxType"><option value="">None</option><option>VAT</option><option>GST</option><option value="split">CGST + SGST (India)</option><option>IGST</option><option>Sales tax</option></select></div>
 <div><label for="taxRate">Tax rate</label><div class="affix"><input type="number" inputmode="decimal" id="taxRate" name="taxRate" value="20" min="0" max="100" step="any"><span>%</span></div></div>
 <div><label for="discount">Discount</label><div class="affix"><input type="number" inputmode="decimal" id="discount" name="discount" value="0" min="0" max="100" step="any"><span>%</span></div></div>
+
 </div>
 <div style="margin-top:16px"><label for="notes">Payment details and notes</label><textarea id="notes" name="notes" rows="3" placeholder="Bank details, payment link, terms"></textarea></div>
 </form>
-<div class="btns"><button type="button" class="pri" data-act="print">Save as PDF</button><button type="button" data-act="next">Next invoice</button><button type="button" data-act="clear">Clear everything</button></div></div>
-<article class="paper printable" aria-label="Invoice preview"></article>
-</div>
-<noscript><p>This tool runs on JavaScript. Turn it on in your browser settings to use it.</p></noscript>
+<div class="btns"><button type="button" class="pri" data-act="print">Save as PDF</button><button type="button" data-act="convert">Make the receipt</button><button type="button" data-act="next">Next invoice</button><button type="button" data-act="clear">Clear everything</button></div></div>
+<article class="paper printable" aria-label="Preview of an invoice"></article>
+</div><noscript><p>This tool runs on JavaScript. Turn it on in your browser settings to use it.</p></noscript>
 <article class="guide"><h2>Saving as a PDF</h2><p>Choose <b>Save as PDF</b>, then pick “Save as PDF” as the printer in the window that opens. On an iPhone or iPad, use Share from the print preview. The file includes the invoice only.</p>
 <h2>What to put on an invoice</h2><ul><li>The word “Invoice” and a unique number</li><li>Your name or business name and address, and the client’s</li><li>The invoice date and the due date</li><li>What you did, the quantity and the price</li><li>Tax charged and your tax registration number, if you are registered</li><li>How to pay you</li></ul><p>Countries set their own rules for tax invoices, so check your tax authority’s list if you charge VAT or GST.</p>
 <h3>How should I number invoices?</h3><p>Use one sequence with no repeats, such as 2026-001, 2026-002. A client code works too: ACME-014. “Next invoice” raises the last number for you and clears the items.</p>
 <h3>GST invoices in India</h3><p>For a client in your own state, choose CGST + SGST and the rate is split into two equal halves. For a client in another state, choose IGST. Put your GSTIN in the “From” box and the SAC code in the item description.</p>
-<h3>Where are my details kept?</h3><p>In this browser’s own storage on your device. “Clear everything” removes them.</p></article><h2>Useful next</h2><ul class="rel"><li><a href="/late-payment-interest-calculator/"><i aria-hidden="true">+30 days</i><b>Late payment fee and interest calculator</b>Work out what an overdue invoice now costs.</a></li><li><a href="/project-quote-calculator/"><i aria-hidden="true">$3,450</i><b>Project quote calculator</b>Build a fixed price with a buffer, expenses and fees.</a></li><li><a href="/paypal-fee-calculator/"><i aria-hidden="true">3.49%</i><b>PayPal fee calculator</b>See what you receive, or what to ask for.</a></li></ul>
+<h3>Where are my details kept?</h3><p>In this browser’s own storage on your device. “Clear everything” removes them.</p></article><h2>Useful next</h2><ul class="rel"><li><a href="/estimate-generator/"><i aria-hidden="true">EST-001</i><b>Estimate generator</b>Send a clear PDF estimate, then turn it into an invoice.</a></li><li><a href="/payment-receipt-generator/"><i aria-hidden="true">Paid ✓</i><b>Payment receipt generator</b>Give clients a clear PDF receipt when they pay.</a></li><li><a href="/invoice-due-date-calculator/"><i aria-hidden="true">Net 30</i><b>Invoice due date calculator</b>Work out net 30, end of month and early payment dates.</a></li><li><a href="/late-payment-interest-calculator/"><i aria-hidden="true">+30 days</i><b>Late payment fee and interest calculator</b>Work out what an overdue invoice now costs.</a></li></ul>
 </div></main>
 <footer><div class="in"><p><a href="/">All tools</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/contact/">Contact</a></p><p>GigSums tools give estimates for planning. For tax and legal decisions, check with a qualified adviser where you live.</p></div></footer>
 </body>
