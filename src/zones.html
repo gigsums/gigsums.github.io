@@ -1,0 +1,13 @@
+<div data-zones class="wide"><div class="surface">
+<form class="row" autocomplete="off">
+<div><label for="city">Add a city or time zone</label><input id="city" list="cities" placeholder="Try Mumbai, Berlin or Chicago"><datalist id="cities"></datalist></div>
+<button class="pri">Add</button>
+<div><label for="date">Meeting date</label><input type="date" id="date"></div>
+<div><label for="ws">Work starts</label><select id="ws"></select></div>
+<div><label for="we">Work ends</label><select id="we"></select></div>
+</form>
+<p class="note" data-msg role="status" style="margin:10px 0 0"></p>
+<div class="key"><span><i style="background:var(--work)"></i>Working hours</span><span><i style="background:var(--edge)"></i>Within 2 hours</span><span><i style="background:var(--rest)"></i>Rest of the day</span></div>
+<div class="scroll"><table class="zones"><tbody></tbody></table></div></div>
+<section class="sum"><h2>Your meeting</h2><table><tbody></tbody></table><p class="note" aria-live="polite"></p><div class="btns"><button type="button" class="pri" data-act="copy">Copy times</button><button type="button" data-act="ics">Download calendar file</button><button type="button" data-act="link">Copy link</button></div></section>
+</div>

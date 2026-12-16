@@ -1,0 +1,15 @@
+<div data-card class="wide">
+<form class="surface" autocomplete="off">
+<div class="fields">
+<div><label for="weeks">Period</label><select id="weeks" name="weeks"><option value="1">1 week</option><option value="2">2 weeks</option></select></div>
+<div><label for="rounding">Round each day</label><select id="rounding" name="rounding"><option value="0">Exact minutes</option><option value="5">Nearest 5 minutes</option><option value="6">Nearest 6 minutes</option><option value="15">Nearest 15 minutes</option></select></div>
+<div><label for="rate">Hourly pay</label><div class="affix"><input type="number" inputmode="decimal" id="rate" name="rate" value="20" min="0" step="any"><span data-cur>USD</span></div></div>
+%CUR%
+<div><label for="otAfter">Overtime after</label><div class="affix"><input type="number" inputmode="decimal" id="otAfter" name="otAfter" value="40" min="0" step="any"><span>hours/week</span></div></div>
+<div><label for="otRate">Overtime rate</label><div class="affix"><input type="number" inputmode="decimal" id="otRate" name="otRate" value="1.5" min="1" step="any"><span>× pay</span></div></div>
+<label class="check"><input type="checkbox" name="split"> Two shifts a day</label>
+</div>
+<div class="scroll printable" style="margin-top:22px"><table class="grid card"><thead></thead><tbody></tbody></table></div>
+</form>
+<section class="sum printable"><h2>Your hours</h2><p class="answer"><span></span><b></b></p><table><tbody></tbody></table><p class="note" aria-live="polite"></p><div class="btns"><button type="button" class="pri" data-act="copy">Copy result</button><button type="button" data-act="csv">Save as CSV</button><button type="button" data-act="print">Print</button><button type="button" data-act="clear">Clear times</button></div></section>
+</div>

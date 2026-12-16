@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Time Card Calculator with Lunch Breaks and Overtime</title>
+<meta name="description" content="Add up hours for one or two weeks with lunch breaks, split shifts, overtime and pay. Shows hours and minutes plus decimal hours. Print or save as CSV.">
+<link rel="canonical" href="https://gigsums.github.io/time-card-calculator/">
+<meta property="og:title" content="Time Card Calculator with Lunch Breaks and Overtime"><meta property="og:description" content="Add up hours for one or two weeks with lunch breaks, split shifts, overtime and pay. Shows hours and minutes plus decimal hours. Print or save as CSV."><meta property="og:url" content="https://gigsums.github.io/time-card-calculator/"><meta property="og:type" content="website"><meta property="og:site_name" content="GigSums">
+<meta name="theme-color" content="#fbfcfb" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0d1210" media="(prefers-color-scheme:dark)">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+<script type="module" src="/assets/timecard.mjs"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Time card calculator with lunch","url":"https://gigsums.github.io/time-card-calculator/","description":"Add up hours for one or two weeks with lunch breaks, split shifts, overtime and pay. Shows hours and minutes plus decimal hours. Print or save as CSV.","applicationCategory":"BusinessApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"All tools","item":"https://gigsums.github.io/"},{"@type":"ListItem","position":2,"name":"Time card calculator with lunch","item":"https://gigsums.github.io/time-card-calculator/"}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="in"><a class="brand" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9.500" fill="#1d4434"/><path d="M9 12.500h14M9 19.500h14" stroke="#d5e3d7" stroke-width="3.600" stroke-linecap="round"/></svg>GigSums</a><nav class="main" aria-label="Main"><a href="/#price">Set your price</a><a href="/#paid">Get paid</a><a href="/#time">Plan time and tax</a></nav></div></header>
+<main id="main"><div class="in">
+<p class="crumb"><a href="/">All tools</a> / <a href="/#time">Plan time and tax</a></p><h1>Time card calculator with lunch</h1><p class="lede">Enter start, finish and lunch for each day. Totals appear as hours and minutes, and as decimals for your invoice.</p>
+<div data-card class="wide">
+<form class="surface" autocomplete="off">
+<div class="fields">
+<div><label for="weeks">Period</label><select id="weeks" name="weeks"><option value="1">1 week</option><option value="2">2 weeks</option></select></div>
+<div><label for="rounding">Round each day</label><select id="rounding" name="rounding"><option value="0">Exact minutes</option><option value="5">Nearest 5 minutes</option><option value="6">Nearest 6 minutes</option><option value="15">Nearest 15 minutes</option></select></div>
+<div><label for="rate">Hourly pay</label><div class="affix"><input type="number" inputmode="decimal" id="rate" name="rate" value="20" min="0" step="any"><span data-cur>USD</span></div></div>
+<div><label for="cur">Currency</label><select id="cur" name="cur"><option selected>USD</option><option>EUR</option><option>GBP</option><option>INR</option><option>CAD</option><option>AUD</option><option>NZD</option><option>SGD</option><option>AED</option><option>ZAR</option><option>PHP</option><option>PKR</option><option>BDT</option><option>NGN</option><option>KES</option><option>BRL</option><option>MXN</option><option>CHF</option><option>SEK</option><option>NOK</option><option>DKK</option><option>PLN</option><option>JPY</option><option>MYR</option><option>IDR</option></select></div>
+<div><label for="otAfter">Overtime after</label><div class="affix"><input type="number" inputmode="decimal" id="otAfter" name="otAfter" value="40" min="0" step="any"><span>hours/week</span></div></div>
+<div><label for="otRate">Overtime rate</label><div class="affix"><input type="number" inputmode="decimal" id="otRate" name="otRate" value="1.5" min="1" step="any"><span>× pay</span></div></div>
+<label class="check"><input type="checkbox" name="split"> Two shifts a day</label>
+</div>
+<div class="scroll printable" style="margin-top:22px"><table class="grid card"><thead></thead><tbody></tbody></table></div>
+</form>
+<section class="sum printable"><h2>Your hours</h2><p class="answer"><span></span><b></b></p><table><tbody></tbody></table><p class="note" aria-live="polite"></p><div class="btns"><button type="button" class="pri" data-act="copy">Copy result</button><button type="button" data-act="csv">Save as CSV</button><button type="button" data-act="print">Print</button><button type="button" data-act="clear">Clear times</button></div></section>
+</div>
+<noscript><p>This tool runs on JavaScript. Turn it on in your browser settings to use it.</p></noscript>
+<article class="guide"><h2>How the hours are counted</h2><p>Each day is finish minus start, less the break. If the finish is earlier than the start, the shift runs past midnight, so 22:00 to 06:00 counts as 8 hours. Turn on “Two shifts a day” to clock out and back in.</p>
+<h2>Hours and minutes to decimals</h2><p>Divide the minutes by 60. 7 hours 45 minutes is 7.75 hours, so at 40 an hour it comes to 310.</p>
+<table><tr><th>Minutes</th><th>Decimal</th></tr><tr><td>6</td><td>0.10</td></tr><tr><td>15</td><td>0.25</td></tr><tr><td>30</td><td>0.50</td></tr><tr><td>45</td><td>0.75</td></tr></table>
+<h3>How does rounding work?</h3><p>Each day’s total is rounded to the nearest 5, 6 or 15 minutes. Six-minute rounding gives tenths of an hour, which many consultants and lawyers bill in. Use the rounding your contract names.</p>
+<h3>How is overtime worked out?</h3><p>Hours above the weekly limit are paid at the overtime rate, week by week. Set the limit to 0 to pay every hour at the normal rate. Some places also count overtime by the day, including California, so check the rule where you work.</p></article><h2>Useful next</h2><ul class="rel"><li><a href="/invoice-generator/"><i aria-hidden="true">INV-001</i><b>Invoice generator</b>Make a PDF invoice with VAT, GST or sales tax.</a></li><li><a href="/freelance-hourly-rate-calculator/"><i aria-hidden="true">$80/hr</i><b>Freelance hourly rate calculator</b>Turn the pay you want into an hourly rate.</a></li><li><a href="/time-zone-meeting-planner/"><i aria-hidden="true">9:00 → 14:00</i><b>Time zone meeting planner</b>Find the hours when everyone is at work.</a></li></ul>
+</div></main>
+<footer><div class="in"><p><a href="/">All tools</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/contact/">Contact</a></p><p>GigSums tools give estimates for planning. For tax and legal decisions, check with a qualified adviser where you live.</p></div></footer>
+</body>
+</html>
