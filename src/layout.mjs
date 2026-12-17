@@ -23,6 +23,7 @@ export function page({ path, title, desc, body, schema, scripts = [], index = tr
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google-site-verification" content="mQE997rClRmiYFzFccGidiZaiGyh-vVGlquhkqi_PKI">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 ${index ? `<link rel="canonical" href="${url}">` : '<meta name="robots" content="noindex">'}
