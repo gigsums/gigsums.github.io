@@ -111,6 +111,9 @@ footer a{color:inherit;margin-right:22px;text-decoration:none}footer a:hover{col
 .paper .head{display:flex;justify-content:space-between;gap:24px;margin-bottom:34px}.paper .head img{max-height:64px;max-width:180px}
 .paper h2{margin:0;font-size:2.1rem;letter-spacing:-.045em}.paper .pre{white-space:pre-line;margin:0}.paper .two{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
 .paper .sign{margin-top:46px}.paper .sign>div{border-top:1px solid #17261f;padding-top:6px}
+.part{margin:22px 0 0;font-size:1.25rem}.part:first-child{margin-top:0}
+.agree h3{margin:20px 0 6px;font-size:1.02rem;break-after:avoid}.agree p,.agree ul{margin:0 0 8px;max-width:none}.agree ul{padding-left:20px}.agree li{margin-bottom:2px}.agree .signs{margin:36px 0 0;break-inside:avoid}.agree .line{border-bottom:1px solid #17261f;padding-top:22px;color:#5b6070;font-size:.85rem}.agree.paper{position:static}
+.timer{border-top:1px solid var(--rule);margin-top:22px;padding-top:18px}.timer p{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin:0;font-variant-numeric:tabular-nums;font-weight:600;font-size:1.7rem;letter-spacing:-.03em;color:var(--on)}
 .paper small{display:block;color:#5b6070;font-size:.85rem}
 .paper table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.paper th{text-align:left;font-weight:500;color:#5b6070;font-size:.88rem;border-bottom:1px solid #0c0e14;padding:8px 8px 8px 0}.paper td{border-bottom:1px solid #e2e4ec;padding:11px 8px 11px 0;vertical-align:top}
 .paper .r{text-align:right;white-space:nowrap;padding-right:0;padding-left:8px}.paper .tot{margin:18px 0 26px auto;width:min(100%,290px)}.paper .tot td{border:0;padding:4px 0}.paper .tot tr:last-child td{border-top:1px solid #0c0e14;font-weight:600;font-size:1.3rem;letter-spacing:-.025em;padding-top:11px}

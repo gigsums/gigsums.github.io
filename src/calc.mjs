@@ -200,3 +200,87 @@ export function selfEmployment({ income, expenses, wages, year, status }) {
   const extra = Math.max(0, base - Math.max(0, MEDICARE_THRESHOLD[status] - wages)) * 0.009;
   return { profit, base, ss, medicare, extra, tax: ss + medicare, deduction: (ss + medicare) / 2, total: ss + medicare + extra };
 }
+
+// US estimated tax dates: the 15th of April, June, September and January, moved past weekends, Martin Luther King Jr. Day and Emancipation Day.
+export function estimatedDates(year) {
+  return [[year, 4], [year, 6], [year, 9], [year + 1, 1]].map(([y, m]) => {
+    let d = `${y}-${String(m).padStart(2, '0')}-15`;
+    for (;;) {
+      const t = new Date(toTs(d)), w = t.getUTCDay(), day = t.getUTCDate(), month = t.getUTCMonth() + 1;
+      const holiday = (month === 1 && w === 1 && day > 14 && day < 22) || (month === 4 && ((day === 16 && w > 0 && w < 6) || (day === 15 && w === 5) || (day === 17 && w === 1)));
+      if (w && w < 6 && !holiday) return d;
+      d = addDays(d, 1);
+    }
+  });
+}
+export function estimatedTax({ mode, known, profit, rate, prior, high, withheld, paid, year, status }) {
+  const se = selfEmployment({ income: profit, expenses: 0, wages: 0, year, status });
+  const income = Math.max(0, profit - se.deduction) * pct(rate), current = mode === 'known' ? known : se.total + income;
+  const safeNow = current * .9, safePrior = prior * (high ? 1.1 : 1), target = prior ? Math.min(safeNow, safePrior) : safeNow;
+  const small = current - withheld < 1000, need = small ? 0 : Math.max(0, target - withheld), quarter = round2(need / 4);
+  let left = paid;
+  const dates = estimatedDates(year).map(date => { const covered = Math.min(quarter, left); left -= covered; return { date, due: round2(quarter - covered) }; });
+  return { se: se.total, income, current, safeNow, safePrior, target, small, need, quarter, dates };
+}
+
+export function retainer({ hours, rate, discount, used, rollover, overage }) {
+  const full = hours * rate, fee = round2(full * (1 - pct(discount))), included = hours + rollover;
+  const extraHours = Math.max(0, used - included), extra = round2(extraHours * overage);
+  return { full, fee, saving: round2(full - fee), included, extraHours, extra, left: Math.max(0, included - used), total: round2(fee + extra), effective: used ? (fee + extra) / used : 0 };
+}
+
+export function vat({ direction, amount, rate }) {
+  if (direction === 'add') { const tax = round2(amount * pct(rate)); return { net: amount, tax, gross: round2(amount + tax) }; }
+  const net = round2(amount / (1 + pct(rate))); return { net, tax: round2(amount - net), gross: amount };
+}
+
+// Published mileage rates. Each band: [first day, rate, rate after the limit].
+export const MILEAGE = {
+  us: { unit: 'miles', cur: 'USD', until: '2026-12-31', bands: [['2025-01-01', .70], ['2026-01-01', .725], ['2026-07-01', .76]], start: '01-01' },
+  uk: { unit: 'miles', cur: 'GBP', until: '2028-04-05', limit: 10000, bands: [['2011-04-06', .45, .25], ['2026-04-06', .55, .25], ['2027-04-06', .55, .35]], start: '04-06' },
+  ca: { unit: 'km', cur: 'CAD', until: '2026-12-31', limit: 5000, bands: [['2025-01-01', .72, .66], ['2026-01-01', .73, .67]], start: '01-01' },
+  au: { unit: 'km', cur: 'AUD', until: '2027-06-30', limit: 5000, bands: [['2024-07-01', .88, 0], ['2026-07-01', .91, 0]], start: '07-01' },
+};
+export function mileage({ lines, scheme, own, prior, today }) {
+  const s = MILEAGE[scheme], trips = [], skipped = [], early = [];
+  for (const line of lines.split('\n').map(l => l.trim()).filter(Boolean)) {
+    const m = /^(?:(\d{4}-\d\d-\d\d)[\s,]+)?(\d+(?:\.\d+)?)(?:\s*(?:miles?|mi|kms?)\b)?(?![\d.\-/:])[\s,]*(.*)$/i.exec(line), date = m?.[1] || today;
+    if (!m || Number.isNaN(toTs(date)) || toIso(toTs(date)) !== date) { skipped.push(line); continue; }
+    if (s && date < s.bands[0][0]) { early.push(line); continue; }
+    trips.push({ date, distance: +m[2], text: m[3] });
+  }
+  trips.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const year = d => (d.slice(5) >= s.start ? +d.slice(0, 4) : +d.slice(0, 4) - 1), run = {};
+  if (s && trips.length) run[year(trips.at(-1).date)] = prior;
+  for (const t of trips) {
+    if (!s) { t.amount = round2(t.distance * own); continue; }
+    const [, high, low] = s.bands.findLast(b => b[0] <= t.date), y = year(t.date), before = run[y] || 0;
+    const first = s.limit ? Math.min(t.distance, Math.max(0, s.limit - before)) : t.distance;
+    run[y] = before + t.distance; t.rate = high; t.amount = round2(first * high + (t.distance - first) * (low || 0));
+    if (first < t.distance) t.over = true;
+  }
+  return { trips, skipped, early, later: !!s && trips.some(t => t.date > s.until), distance: trips.reduce((a, t) => a + t.distance, 0), total: round2(trips.reduce((a, t) => a + t.amount, 0)) };
+}
+
+export function photography({ shoot, shootRate, edit, editRate, expenses, licence, images }) {
+  const creative = round2(shoot * shootRate + edit * editRate), licenceFee = round2(creative * pct(licence)), total = round2(creative + licenceFee + expenses), hours = shoot + edit;
+  return { creative, licenceFee, total, perImage: images ? total / images : 0, perHour: hours ? (total - expenses) / hours : 0 };
+}
+
+export function creatorRate({ kind, videos, videoRate, posts, views, cpm, production, discount, ads, adsPct, handle, handlePct, exclusive, exclusivePct, raw }) {
+  const base = round2(kind === 'ugc' ? videos * videoRate : posts * (views / 1000 * cpm + production)), off = round2(base * pct(discount)), b = base - off;
+  const adsFee = round2(b * pct(adsPct) * ads), handleFee = round2(b * pct(handlePct) * handle), exclusiveFee = round2(b * pct(exclusivePct) * exclusive), rawFee = round2(b * pct(raw));
+  return { base, off, adsFee, handleFee, exclusiveFee, rawFee, total: round2(b + adsFee + handleFee + exclusiveFee + rawFee) };
+}
+
+export function meeting({ people, basis, hourly, salary, overhead, minutes, times }) {
+  const wage = (basis === 'salary' ? salary / 2080 : hourly) * (1 + pct(overhead)), perHour = wage * people;
+  return { wage, perHour, perMinute: perHour / 60, cost: round2(perHour * minutes / 60), yearly: round2(perHour * minutes / 60 * times), hours: people * minutes / 60 };
+}
+
+export function fiverr({ view, amount, tip, fee, buyerFee, smallFee, smallUnder }) {
+  let price = amount;
+  if (view === 'price') { price = Math.ceil(round2(amount / (1 - pct(fee)) * 100) - 1e-6) / 100; tip = 0; }
+  const taken = round2((price + tip) * pct(fee)), service = round2(price * pct(buyerFee)), small = price && price < smallUnder ? smallFee : 0;
+  return { price, taken, keep: round2(price + tip - taken), service, small, buyer: round2(price + service + small) };
+}

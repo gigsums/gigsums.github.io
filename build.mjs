@@ -7,7 +7,7 @@ fs.rmSync(out, { recursive: true, force: true });
 const write = (p, s) => { fs.mkdirSync(`${out}/${p}`.replace(/\/[^/]*$/, ''), { recursive: true }); fs.writeFileSync(`${out}/${p}`, s); };
 const by = s => TOOLS.find(t => t.slug === s) ?? (() => { throw Error('Unknown related tool ' + s); })();
 const links = ts => `<ul class="rel">${ts.map(t => `<li><a href="/${t.slug}/"><i aria-hidden="true">${t.demo}</i><b>${t.name}</b>${t.short}</a></li>`).join('')}</ul>`;
-for (const f of ['calc', 'app', 'document', 'doctypes', 'zones', 'timecard']) write(`assets/${f}.mjs`, fs.readFileSync(`src/${f}.mjs`));
+for (const f of ['calc', 'app', 'document', 'doctypes', 'agreement', 'agreements', 'meeting', 'zones', 'timecard']) write(`assets/${f}.mjs`, fs.readFileSync(`src/${f}.mjs`));
 write('assets/style.css', fs.readFileSync('src/style.css'));
 write('favicon.svg', '<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><rect width="32" height="32" rx="9.500" fill="#1d4434"/><path d="M9 12.500h14M9 19.500h14" stroke="#d5e3d7" stroke-width="3.600" stroke-linecap="round"/></svg>');
 write('.nojekyll', '');
@@ -37,8 +37,8 @@ simple('/about/', 'About GigSums', 'What GigSums is, how the tools work and how 
 <h2>How figures are checked</h2><p>The calculations have automated tests that run before each update. Where a tool uses a published rate, such as a tax rate or payment fee, the page names its sources and the date they were checked. Rates change, so confirm yours before you sign or file anything.</p>
 <h2>How the site is made</h2><p>The tools and guides are built with the help of AI and tested before they are published. The code is public on <a href="${REPO}" rel="noopener">GitHub</a>.</p>
 <h2>Who pays for it</h2><p>The tools are free to use. The site plans to cover its costs with advertising and optional paid template packs.</p>`);
-simple('/privacy/', 'Privacy Policy | GigSums', 'What GigSums stores, where it is stored and how to remove it.', `<h1>Privacy</h1><p class="lede">What you type into the tools stays in your browser.</p><p>Last updated: 16 December 2026</p>
-<h2>What is saved on your device</h2><p>The tools use your browser’s local storage to remember your inputs, currency, invoice details and logo for your next visit. This information stays on your device. Reset and Clear buttons remove a tool’s entries, and clearing this site’s data in your browser removes everything.</p>
+simple('/privacy/', 'Privacy Policy | GigSums', 'What GigSums stores, where it is stored and how to remove it.', `<h1>Privacy</h1><p class="lede">What you type into the tools stays in your browser.</p><p>Last updated: 17 December 2026</p>
+<h2>What is saved on your device</h2><p>The tools use your browser’s local storage to remember your inputs, currency, document details and logo for your next visit. This information stays on your device. Reset and Clear buttons remove a tool’s entries, and clearing this site’s data in your browser removes everything.</p>
 <h2>Links you share</h2><p>“Copy link” puts your inputs into the link itself, after the # sign. Browsers keep that part on the device and leave it out of the request to the website. Anyone you give the link to can read the inputs.</p>
 <h2>Hosting</h2><p>The site is hosted on GitHub Pages. GitHub logs visitors’ IP addresses for security, as described in <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub’s privacy statement</a>.</p>
 <h2>Cookies, analytics and ads</h2><p>GigSums itself sets no cookies and runs no analytics or ads today. If that changes, this page will be updated first, with the choices you have.</p>

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as c from '../src/calc.mjs';
+import { compose } from '../src/agreements.mjs';
 const near = (a, b, e = 0.005) => assert.ok(Math.abs(a - b) <= e, `${a} is not near ${b}`);
 
 test('hourly rate', () => {
@@ -119,4 +120,46 @@ test('self-employment tax', () => {
 });
 test('Stripe and PayPal reverse mode never falls short', () => {
   for (const [p, f] of [[2.9, .3], [1.5, .2], [3, 0], [5.4, .3]]) for (let a = 5; a < 2000; a += 13.13) { const amount = c.round2(a); assert.ok(c.paymentFee({ amount, percent: p, fixed: f, mode: 'receive' }).net >= amount); }
+});
+test('estimated tax dates and safe harbour', () => {
+  assert.deepEqual(c.estimatedDates(2026), ['2026-04-15', '2026-06-15', '2026-09-15', '2027-01-15']);
+  assert.deepEqual(c.estimatedDates(2027), ['2027-04-15', '2027-06-15', '2027-09-15', '2028-01-18']); // Sat, then Martin Luther King Jr. Day
+  assert.equal(c.estimatedDates(2022)[0], '2022-04-18'); assert.equal(c.estimatedDates(2023)[2], '2023-09-15'); assert.equal(c.estimatedDates(2024)[1], '2024-06-17');
+  const b = { mode: 'known', known: 20000, profit: 0, rate: 0, prior: 12000, high: false, withheld: 0, paid: 0, year: 2027, status: 'single' };
+  assert.equal(c.estimatedTax(b).need, 12000); near(c.estimatedTax({ ...b, high: true }).need, 13200); assert.equal(c.estimatedTax({ ...b, prior: 0 }).need, 18000);
+  assert.deepEqual(c.estimatedTax({ ...b, paid: 4000 }).dates.map(d => d.due), [0, 2000, 3000, 3000]); assert.equal(c.estimatedTax({ ...b, withheld: 19500 }).need, 0);
+  const e = c.estimatedTax({ ...b, mode: 'estimate', profit: 50000, rate: 12, prior: 0 }); near(e.current, 7064.775 + (50000 - 3532.3875) * .12);
+});
+test('retainer', () => {
+  const r = c.retainer({ hours: 20, rate: 80, discount: 10, used: 26, rollover: 2, overage: 90 });
+  assert.equal(r.fee, 1440); assert.equal(r.extraHours, 4); assert.equal(r.total, 1800); near(r.effective, 1800 / 26);
+  assert.equal(c.retainer({ hours: 20, rate: 80, discount: 0, used: 15, rollover: 0, overage: 90 }).left, 5);
+});
+test('VAT both ways', () => {
+  assert.deepEqual(c.vat({ direction: 'add', amount: 100, rate: 20 }), { net: 100, tax: 20, gross: 120 });
+  assert.deepEqual(c.vat({ direction: 'remove', amount: 120, rate: 20 }), { net: 100, tax: 20, gross: 120 });
+  for (let a = 1; a < 500; a += 7.77) { const g = c.round2(a), r = c.vat({ direction: 'remove', amount: g, rate: 18 }); near(r.net + r.tax, g, 1e-9); }
+});
+test('mileage rates by date, tier and cap', () => {
+  const run = (scheme, lines, prior = 0) => c.mileage({ scheme, lines, prior, own: .5, today: '2026-12-16' });
+  const us = run('us', '2026-06-30 100 A\n2026-07-01 100 B\n50 miles Today'); near(us.total, 72.5 + 76 + 38); assert.equal(us.trips[2].text, 'Today'); assert.equal(us.later, false);
+  assert.equal(run('us', '2027-01-04 10').later, true); assert.equal(run('us', '2024-01-04 10').early.length, 1);
+  near(run('uk', '2026-04-05 100\n2026-04-06 100').total, 45 + 55); near(run('uk', '2026-05-01 100', 9950).total, 50 * .55 + 50 * .25); near(run('uk', '2027-05-01 100', 10000).total, 35);
+  near(run('ca', '2026-05-01 100', 4950).total, 50 * .73 + 50 * .67); near(run('au', '2026-08-01 6000').total, 4550); near(run('au', '2026-06-30 10').total, 8.8);
+  near(run('own', '10 x\n2026-01-01, 20, y').total, 15); assert.deepEqual(run('us', '2026-12-01\nhello\n2026-13-45 10').skipped.length, 3);
+});
+test('photography, creator, meeting and Fiverr', () => {
+  const p = c.photography({ shoot: 4, shootRate: 100, edit: 6, editRate: 50, expenses: 60, licence: 20, images: 25 }); assert.equal(p.total, 900); assert.equal(p.perImage, 36); assert.equal(p.perHour, 84);
+  const b = { kind: 'ugc', videos: 3, videoRate: 200, posts: 1, views: 20000, cpm: 25, production: 100, discount: 10, ads: 2, adsPct: 30, handle: 1, handlePct: 50, exclusive: 0, exclusivePct: 50, raw: 10 };
+  assert.equal(c.creatorRate(b).total, 540 + 324 + 270 + 54); assert.equal(c.creatorRate({ ...b, kind: 'post' }).base, 600);
+  const m = c.meeting({ people: 6, basis: 'hourly', hourly: 50, salary: 0, overhead: 20, minutes: 45, times: 52 }); assert.equal(m.cost, 270); assert.equal(m.yearly, 14040);
+  const f = { view: 'keep', amount: 100, tip: 10, fee: 20, buyerFee: 5.5, smallFee: 3.5, smallUnder: 200 };
+  assert.equal(c.fiverr(f).keep, 88); assert.equal(c.fiverr(f).buyer, 109); assert.equal(c.fiverr({ ...f, amount: 200 }).buyer, 211);
+  for (let a = 5; a < 900; a += 3.33) { const amount = c.round2(a); assert.ok(c.fiverr({ ...f, view: 'price', amount }).keep >= amount); }
+});
+test('agreements carry every choice', () => {
+  const v = { from: 'Ana', to: 'Acme\n1 Road', project: 'Site', deliverables: 'Home\nAbout', fee: '1001', schedule: 'half', terms: '14', revisions: '2', start: '2027-01-04', end: '2027-02-01', owner: 'client', portfolio: true, secret: true, notice: '14', kill: '25', cap: true, late: '8', law: 'India', basis: 'fixed' };
+  const text = JSON.stringify(compose('contract', v, n => 'X' + n, d => d)); for (const x of ['Ana will provide the services below to Acme', 'X500.5', '25%', 'law of India', 'two years', 'portfolio', '8% a year']) assert.ok(text.includes(x), x);
+  for (const type of ['sow', 'contract']) for (const [h, ...parts] of compose(type, { ...v, milestones: 'One\nTwo', needs: 'Logo', excluded: 'Text', accept: '5' }, n => 'X' + n, d => d).sections) { assert.equal(typeof h, 'string'); for (const p of parts) assert.ok(typeof p === 'string' || (Array.isArray(p.list) && p.list.length), h); }
+  const bare = JSON.stringify(compose('contract', { ...v, portfolio: false, secret: false, kill: '0', cap: false, late: '0', basis: 'hourly' }, n => 'X' + n, d => d)); for (const x of ['portfolio', 'two years', 'cancellation fee', 'limited to', 'interest', 'X500.5']) assert.ok(!bare.includes(x), x);
 });

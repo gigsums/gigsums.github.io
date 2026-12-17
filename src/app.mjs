@@ -134,6 +134,65 @@ Object.assign(views, {
     return { rows, total: ['Self-employment tax', m(r.total)], note: `That is ${num(r.total / r.profit * 100)}% of your profit, or ${m(r.total / 4)} a quarter. Income tax is separate.` };
   },
 });
+Object.assign(views, {
+  estimated(v) {
+    const m = n => money(n, 'USD'), r = calc.estimatedTax({ ...v, year: +v.year }), rows = [];
+    if (v.mode === 'estimate') rows.push(['Self-employment tax', m(r.se)], [`Income tax at ${num(v.rate)}%`, '+ ' + m(r.income)]);
+    rows.push(['Expected tax for the year', m(r.current)], ['90% of that', m(r.safeNow)]);
+    if (v.prior) rows.push([`${v.high ? '110' : '100'}% of last year’s tax`, m(r.safePrior)]);
+    if (v.withheld) rows.push(['Withheld from wages', '− ' + m(v.withheld)]);
+    if (r.small) return { rows, total: ['Quarterly payments', m(0)], note: 'You expect to owe less than $1,000 after withholding, which the IRS generally allows you to pay with your return.' };
+    rows.push(['To pay across the year', m(r.need)]);
+    for (const d of r.dates) rows.push([day(d.date), d.due ? m(d.due) : 'Covered']);
+    const next = r.dates.findIndex(d => d.date >= isoDay(0)), due = r.dates.slice(0, next + 1).reduce((a, d) => a + d.due, 0);
+    if (next < 0) return { rows, total: ['Still to pay', m(r.dates.reduce((a, d) => a + d.due, 0))], note: 'All four dates for this tax year have passed. Paying soon keeps any penalty smaller.' };
+    return { rows, total: [`Pay by ${day(r.dates[next].date)}`, m(due)], note: due > r.dates[next].due + .005 ? 'This includes amounts from earlier dates.' : `Each full quarterly payment is ${m(r.quarter)}.` };
+  },
+  retainer(v, m) {
+    const r = calc.retainer(v), rows = [[`${num(v.hours, 2)} hours at ${m(v.rate)}`, m(r.full)]]; if (r.saving) rows.push([`Retainer discount, ${num(v.discount)}%`, '− ' + m(r.saving)]);
+    if (v.view === 'fee') return { rows, total: ['Monthly retainer', m(r.fee)], note: `That is ${m(r.fee * 12)} a year${v.hours ? `, at ${m(r.fee / v.hours)} an hour` : ''}.` };
+    rows.push(['Monthly retainer', m(r.fee)], ['Hours included this month', num(r.included, 2)], ['Hours used', num(v.used, 2)]);
+    if (r.extraHours) rows.push([`${num(r.extraHours, 2)} extra hours at ${m(v.overage)}`, '+ ' + m(r.extra)]);
+    return { rows, total: ['Invoice this month', m(r.total)], note: [r.left ? `${num(r.left, 2)} hours are left. Your agreement decides if they roll over.` : '', v.used ? `You earned ${m(r.effective)} for each hour worked.` : ''].filter(Boolean).join(' ') };
+  },
+  vat(v, m) {
+    const r = calc.vat(v), india = v.country === 'IN:18:INR', half = calc.round2(r.tax / 2), add = v.direction === 'add', tax = india && v.split ? [[`CGST, ${num(v.rate / 2, 2)}%`, m(half)], [`SGST, ${num(v.rate / 2, 2)}%`, m(r.tax - half)]] : [[`Tax at ${num(v.rate, 2)}%`, m(r.tax)]];
+    return add ? { rows: [['Price before tax', m(r.net)], ...tax], total: ['Price with tax', m(r.gross)] } : { rows: [['Price with tax', m(r.gross)], ...tax], total: ['Price before tax', m(r.net)], note: `Tax is ${num(v.rate / (100 + v.rate) * 100, 2)}% of the full price.` };
+  },
+  mileage(v, m) {
+    const s = calc.MILEAGE[v.scheme], unit = s ? s.unit : v.unit, r = calc.mileage({ ...v, today: isoDay(0) }), cents = n => money(n, s.cur);
+    if (!r.trips.length) return { ask: r.early.length ? 'These dates are earlier than the published rates here. Choose “My own rate” for them.' : 'Enter one trip per line: the date, the distance and a note.' };
+    if (s) m = cents;
+    const rows = r.trips.slice(0, 60).map(t => [`${day(t.date)}${t.text ? ', ' + t.text : ''}`, `${num(t.distance, 1)} ${unit} = ${m(t.amount)}`]);
+    if (r.trips.length > 60) rows.push([`${r.trips.length - 60} more trips`, 'included']);
+    rows.push(['Total distance', `${num(r.distance, 1)} ${unit}`]);
+    const note = [r.trips.some(t => t.over) ? (v.scheme === 'au' ? 'Distance above 5,000 km in a year is outside this method.' : `Part of the distance is above ${num(s.limit, 0)} ${unit}, so the lower rate applies to it.`) : '', r.later ? 'Some trips are later than the rates published here, so they use the latest one. Check for a newer rate before you claim.' : '', r.early.length ? `Earlier than these rates, so left out: ${r.early.slice(0, 2).join('; ')}.` : '', r.skipped.length ? `Start these lines with a distance, or a date and a distance: ${r.skipped.slice(0, 3).join('; ')}.` : ''].filter(Boolean).join(' ');
+    return { rows, total: ['Mileage claim', m(r.total)], note, csv: [['Date', 'Note', `Distance (${unit})`, `Amount (${s ? s.cur : v.cur})`], ...r.trips.map(t => [t.date, t.text, t.distance, t.amount.toFixed(2)]), ['Total', '', calc.round2(r.distance), r.total.toFixed(2)]] };
+  },
+  photo(v, m) {
+    const r = calc.photography(v), rows = [[`Shooting, ${num(v.shoot, 2)} hours`, m(v.shoot * v.shootRate)], [`Editing and admin, ${num(v.edit, 2)} hours`, '+ ' + m(v.edit * v.editRate)]];
+    if (r.licenceFee) rows.push([`Image licence, ${num(v.licence)}%`, '+ ' + m(r.licenceFee)]); if (v.expenses) rows.push(['Travel, assistant and hire', '+ ' + m(v.expenses)]);
+    return { rows, total: ['Price for the shoot', m(r.total)], note: [v.images ? `That is ${m(r.perImage)} for each of ${num(v.images, 0)} images.` : '', r.perHour ? `After expenses, you earn ${m(r.perHour)} an hour across all your time.` : ''].filter(Boolean).join(' ') };
+  },
+  creator(v, m) {
+    const r = calc.creatorRate(v), rows = [v.kind === 'ugc' ? [`${num(v.videos, 0)} videos at ${m(v.videoRate)}`, m(r.base)] : [`${num(v.posts, 0)} ${v.posts === 1 ? 'post' : 'posts'}, ${num(v.views, 0)} views each`, m(r.base)]];
+    const add = (l, n) => n && rows.push([l, '+ ' + m(n)]); if (r.off) rows.push([`Bundle discount, ${num(v.discount)}%`, '− ' + m(r.off)]);
+    const months = n => `${num(n)} ${n === 1 ? 'month' : 'months'}`; add(`Use in paid ads, ${months(v.ads)}`, r.adsFee); add(`Ads from your account, ${months(v.handle)}`, r.handleFee); add(`Exclusivity, ${months(v.exclusive)}`, r.exclusiveFee); add('Raw footage', r.rawFee);
+    return { rows, total: ['Your quote', m(r.total)], note: r.total > r.base ? `Usage rights and extras add ${m(r.total - (r.base - r.off))} to the content price.` : 'This covers the content and normal use on the brand’s own pages.' };
+  },
+  meeting(v, m) {
+    if (!v.people) return { ask: 'Enter how many people are in the meeting.' };
+    const r = calc.meeting(v), rows = [['Cost per person, per hour', m(r.wage)], ['People', '× ' + num(v.people, 0)], ['Length', `${num(v.minutes, 0)} minutes`], ['Working time used', `${num(r.hours, 2)} hours`]];
+    return { rows, total: ['This meeting costs', m(r.cost)], note: `${m(r.perMinute)} a minute.${v.times > 1 ? ` Held ${num(v.times, 0)} times a year, it comes to ${m(r.yearly)}.` : ''}` };
+  },
+  fiverr(v) {
+    const m = n => money(n, 'USD'), r = calc.fiverr(v);
+    if (v.view === 'buyer') { const rows = [['Gig price', m(r.price)], [`Service fee, ${num(v.buyerFee, 2)}%`, '+ ' + m(r.service)]]; if (r.small) rows.push([`Small order fee, under ${m(v.smallUnder)}`, '+ ' + m(r.small)]); return { rows, total: ['Buyer pays', m(r.buyer)], note: `The seller keeps ${m(calc.round2(r.price * (1 - v.fee / 100)))} of this. Local taxes may be added at checkout.` }; }
+    if (v.view === 'price') return { rows: [['You want to keep', m(v.amount)], [`Fiverr’s share, ${num(v.fee, 2)}%`, '+ ' + m(r.taken)]], total: ['Set your price at', m(r.price)], note: `The buyer pays ${m(r.buyer)} with Fiverr’s service fees.` };
+    const rows = [['Order price', m(v.amount)]]; if (v.tip) rows.push(['Tip', '+ ' + m(v.tip)]); rows.push([`Fiverr’s share, ${num(v.fee, 2)}%`, '− ' + m(r.taken)]);
+    return { rows, total: ['You keep', m(r.keep)], note: `The buyer pays ${m(r.buyer)} for the order with Fiverr’s service fees. Withdrawal fees and income tax are separate.` };
+  },
+});
 const dec = min => (min / 60).toFixed(2), clock = min => { const t = Math.round(min); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const skipNote = s => s.length ? `Start these lines with a time to include them: ${s.slice(0, 3).join('; ')}${s.length > 3 ? '…' : ''}` : '';
 export function drawSum(box, out) {
@@ -163,10 +222,17 @@ function start(root) {
   form.addEventListener('input', e => {
     if (e.target.name === 'preset' && e.target.value !== 'custom') { const [p, f, x, c] = e.target.value.split('|'); fillForm(form, { percent: p, fixed: f, cross: x, cur: c }); }
     else if (['percent', 'fixed', 'cross'].includes(e.target.name) && form.elements.preset) form.elements.preset.value = 'custom';
+    if (e.target.name === 'country' && e.target.value !== 'custom') { const [, r, c] = e.target.value.split(':'); fillForm(form, { rate: r, cur: c }); }
+    else if (e.target.name === 'rate' && form.elements.country) form.elements.country.value = 'custom';
     if (form.elements.cur) store.set('cur', form.elements.cur.value);
     if (!home) store.set(key, rawForm(form)); draw();
   });
   $('[data-act=copy]', root)?.addEventListener('click', e => copy(e.currentTarget, sumText(out)));
+  $('[data-act=csv]', root)?.addEventListener('click', () => {
+    if (!out.csv) return; // a leading quote keeps spreadsheet apps from running a note as a formula
+    const cell = c => `"${String(c).replace(/^(?=[=+\-@\t])/, "'").replaceAll('"', '""')}"`, a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff' + out.csv.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' })), download: 'mileage.csv' });
+    a.click(); URL.revokeObjectURL(a.href);
+  });
   $('[data-act=link]', root)?.addEventListener('click', e => copy(e.currentTarget, location.href.split('#')[0] + '#' + new URLSearchParams(rawForm(form))));
   $('[data-act=reset]', root)?.addEventListener('click', () => { form.reset(); store.del(key); history.replaceState(null, '', location.pathname); draw(); });
   $('[data-act=reminder]', root)?.addEventListener('click', e => copy(e.currentTarget, $('[data-reminder]', root).value));

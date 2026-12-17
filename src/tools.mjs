@@ -1,6 +1,7 @@
 import { num, sel, seg, date, area, check, curSelect, calcTool } from './layout.mjs';
 import { docForm } from './docform.mjs';
 import { MORE } from './tools2.mjs';
+import { LAST } from './tools3.mjs';
 const CHECKED = '16 December 2026';
 const ext = (u, t) => `<a href="${u}" rel="noopener">${t}</a>`;
 export const GROUPS = [['price', 'Set your price'], ['paid', 'Get paid'], ['time', 'Plan time and tax']];
@@ -9,7 +10,7 @@ export const TOOLS = [
   title: 'Freelance Hourly Rate Calculator: What to Charge', desc: 'Work out the hourly rate that covers your take-home pay, tax, business costs and unbilled time. Free, works in any currency.',
   lede: 'Start with the pay you want to keep. The sum adds tax and costs, then divides by the hours you can really bill.',
   form: calcTool('rate', [num('takeHome', 'Take-home pay you want', 60000, { unit: 'cur', hint: 'per year, after tax' }), curSelect(), num('costs', 'Business costs', 8000, { unit: 'cur', hint: 'per year: software, insurance, gear' }), num('tax', 'Tax on your profit', 25, { unit: '%', hint: 'average, including contributions', max: 90 }), num('weeksOff', 'Weeks off', 6, { unit: 'weeks', hint: 'holidays, sick days, quiet spells', max: 52 }), num('hoursWeek', 'Hours you work', 40, { unit: 'hours', hint: 'per week, everything included', max: 168 }), num('billable', 'Share you can bill', 60, { unit: '%', hint: 'the rest is admin and finding work', max: 100 })]),
-  related: ['day-rate-calculator','project-quote-calculator','billable-hours-calculator','w2-vs-1099-calculator'],
+  related: ['day-rate-calculator', 'project-quote-calculator', 'retainer-calculator', 'w2-vs-1099-calculator'],
   guide: `<h2>How the rate is worked out</h2><p class="formula">(take-home ÷ (1 − tax rate) + business costs) ÷ billable hours</p>
 <p>With the starting numbers, 60,000 of take-home at 25% tax means 80,000 of profit. Add 8,000 of costs and you need to bill 88,000. Working 46 weeks of 40 hours with 60% billable gives 1,104 hours, so the rate is 79.71.</p>
 <h2>Which number matters most</h2><p>The billable share. Email, proposals, invoicing and learning all take time that no client pays for directly. Try 50% and 75% to see how far the rate moves. If you have tracked your time for a month, use your own figure.</p>
@@ -19,7 +20,7 @@ export const TOOLS = [
   title: 'Project Quote Calculator for Freelancers', desc: 'Price a fixed-fee project from your hours and rate, with a buffer, rush fee, discount, platform fee, tax and deposit worked out.',
   lede: 'Go from estimated hours to a price you can send, with room for revisions and the fees that come out of it.',
   form: calcTool('quote', [num('hours', 'Estimated hours', 40, { unit: 'hours' }), num('rate', 'Your hourly rate', 75, { unit: 'cur' }), curSelect(), num('buffer', 'Buffer', 15, { unit: '%', hint: 'for revisions and surprises' }), num('expenses', 'Expenses', 0, { unit: 'cur', hint: 'stock, fonts, travel' }), num('rush', 'Rush fee', 0, { unit: '%' }), num('discount', 'Discount', 0, { unit: '%', max: 100 }), num('fee', 'Platform or payment fee', 0, { unit: '%', hint: 'added so you keep your full price', max: 90 }), num('vat', 'VAT, GST or sales tax', 0, { unit: '%' }), num('deposit', 'Deposit', 50, { unit: '%', max: 100 })]),
-  related: ['estimate-generator','freelance-hourly-rate-calculator','markup-margin-calculator','upwork-fee-calculator'],
+  related: ['estimate-generator', 'statement-of-work-generator', 'photography-pricing-calculator', 'upwork-fee-calculator'],
   guide: `<h2>How the quote is built</h2><p>Hours times rate gives the labour. The buffer goes on first, then any rush fee, then any discount. Expenses are added at cost. The platform fee is worked out last, so that after the platform takes its share you still receive the price you set.</p>
 <p>A 10% fee needs an 11.11% increase to cover it, because the platform takes its 10% from the higher price. The calculator handles that for you.</p>
 <h2>Choosing a buffer</h2><p>Look back at three finished projects and compare the hours you estimated with the hours you spent. If they ran 20% over on average, 20% is your buffer. For a new type of work, start higher.</p>
@@ -49,7 +50,7 @@ export const TOOLS = [
 { demo: 'INV-001', slug: 'invoice-generator', group: 'paid', name: 'Invoice generator', short: 'Make a PDF invoice with VAT, GST or sales tax.', custom: 'document.mjs', form: docForm('invoice'),
   title: 'Free Invoice Generator: PDF Invoices with VAT or GST', desc: 'Create a professional invoice and save it as a PDF. Add your logo, VAT, GST (CGST and SGST) or sales tax. Your details stay in your browser.',
   lede: 'Fill it in, check the preview, save the PDF. Your details stay on this device, ready for the next invoice.',
-  related: ['estimate-generator','payment-receipt-generator','invoice-due-date-calculator','late-payment-interest-calculator'],
+  related: ['estimate-generator', 'payment-receipt-generator', 'invoice-due-date-calculator', 'vat-gst-calculator'],
   guide: `<h2>Saving as a PDF</h2><p>Choose <b>Save as PDF</b>, then pick “Save as PDF” as the printer in the window that opens. On an iPhone or iPad, use Share from the print preview. The file includes the invoice only.</p>
 <h2>What to put on an invoice</h2><ul><li>The word “Invoice” and a unique number</li><li>Your name or business name and address, and the client’s</li><li>The invoice date and the due date</li><li>What you did, the quantity and the price</li><li>Tax charged and your tax registration number, if you are registered</li><li>How to pay you</li></ul><p>Countries set their own rules for tax invoices, so check your tax authority’s list if you charge VAT or GST.</p>
 <h3>How should I number invoices?</h3><p>Use one sequence with no repeats, such as 2026-001, 2026-002. A client code works too: ACME-014. “Next invoice” raises the last number for you and clears the items.</p>
@@ -81,7 +82,7 @@ export const TOOLS = [
 { demo: '9:00 → 14:00', slug: 'time-zone-meeting-planner', group: 'time', name: 'Time zone meeting planner', short: 'Find the hours when everyone is at work.', custom: 'zones.mjs',
   title: 'Time Zone Meeting Planner: Find Overlapping Hours', desc: 'Compare working hours across time zones, pick a time that suits everyone, then copy it in every zone or download a calendar file.',
   lede: 'Add each person’s city, pick a column, and share the time written out for every zone.',
-  related: ['business-days-calculator','time-card-calculator','billable-hours-calculator','freelance-hourly-rate-calculator'],
+  related: ['meeting-cost-calculator', 'business-days-calculator', 'time-card-calculator', 'billable-hours-calculator'],
   guide: `<h2>Reading the grid</h2><p>Every column is the same moment in each place. The strongest green marks working hours, the quieter green is up to two hours either side, and the plain cells are the rest of the day. “Best times” lists the columns that keep the most people in or near their working hours.</p>
 <h2>Daylight saving is included</h2><p>The grid uses the rules for the date you choose. That matters most in March, October and November: the US and Europe change their clocks on different weekends, so a New York to London call moves by an hour for a few weeks. India, Japan and most of Africa keep the same time all year.</p>
 <h3>When the working days share few hours</h3><ul><li>Rotate the early or late slot so the same person is not always the one staying up.</li><li>Keep live calls for decisions and send updates in writing.</li><li>Agree on one weekly overlap hour and protect it.</li></ul>
@@ -99,12 +100,12 @@ export const TOOLS = [
   title: 'Tax Set-Aside Calculator for Freelancers', desc: 'Enter a client payment and see how much to move to savings for income tax and VAT or GST, and how much is yours to spend.',
   lede: 'Each time a client pays, see how much to move into savings and how much is yours to spend.',
   form: calcTool('aside', [num('income', 'Payment received', 3000, { unit: 'cur' }), curSelect(), num('rate', 'Set aside for tax', 30, { unit: '%', hint: 'income tax plus contributions', max: 100 }), num('costs', 'Costs for this job', 0, { unit: 'cur', hint: 'before VAT or GST' }), num('vat', 'VAT or GST included', 0, { unit: '%', hint: 'the rate you charged the client' })]),
-  related: ['self-employment-tax-calculator','freelance-hourly-rate-calculator','markup-margin-calculator','invoice-generator'],
+  related: ['quarterly-estimated-tax-calculator', 'self-employment-tax-calculator', 'mileage-reimbursement-calculator', 'invoice-generator'],
   guide: `<h2>Finding your percentage</h2><p>The best starting point is last year’s return: divide your total tax and contributions by your profit. If tax was 9,000 on a profit of 36,000, your rate is 25%. Round up a little if you expect to earn more this year.</p>
 <p>In your first year, 25% to 30% is a common starting point for many freelancers. Your own figure depends on your country, income and other earnings, so update it once you have an estimate from your tax authority or accountant.</p>
 <h2>VAT and GST come out first</h2><p>If you are registered, the tax you charge clients is held for the tax office. The calculator takes it out before working out your income tax. On a payment of 1,200 that includes 20% VAT, the VAT is 200, because 1,200 ÷ 1.20 is 1,000.</p>
 <h3>Making it a habit</h3><ul><li>Open a separate savings account used only for tax.</li><li>Move the money on the day each payment lands.</li><li>Put your tax dates in your calendar. Many countries ask for payments during the year.</li></ul>
 <h3>US freelancers</h3><p>Self-employment tax is 15.3% on 92.35% of profit, before income tax. That is why a US percentage often ends up higher than people first expect.</p>
 <p class="src">Source: ${ext('https://www.irs.gov/taxtopics/tc554', 'IRS Topic 554, self-employment tax')}. Checked ${CHECKED}.</p>` },
-  ...MORE,
+  ...MORE, ...LAST,
 ];
