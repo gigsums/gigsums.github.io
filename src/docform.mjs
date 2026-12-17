@@ -23,6 +23,7 @@ ${curSelect()}
 <div><label for="taxRate">Tax rate</label><div class="affix"><input type="number" inputmode="decimal" id="taxRate" name="taxRate" value="20" min="0" max="100" step="any"><span>%</span></div></div>
 <div><label for="discount">Discount</label><div class="affix"><input type="number" inputmode="decimal" id="discount" name="discount" value="0" min="0" max="100" step="any"><span>%</span></div></div>
 ${type === 'estimate' ? '<label class="check"><input type="checkbox" name="sign" checked> Add a signature line</label>' : ''}
+<label class="check"><input type="checkbox" name="badge" checked> Show “Made with GigSums”</label>
 </div>
 <div style="margin-top:16px"><label for="notes">${d.notes}</label><textarea id="notes" name="notes" rows="3" placeholder="${d.hint}"></textarea></div>
 </form>

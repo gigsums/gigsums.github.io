@@ -29,8 +29,9 @@ function draw() {
   const parts = [head, el('div', { className: 'two' }, block('From', v.from), block(doc.to, v.to)), el('div', { className: 'two' }, block(doc.date, nice(v.issued)), doc.end ? block(doc.end, nice(v.due)) : block('Paid by', v.method + (v.ref.trim() ? `\nFor invoice ${v.ref.trim()}` : ''))), table, el('table', { className: 'tot' }, el('tbody', {}, ...sums.map(([a, b]) => el('tr', {}, td(a), td(m(b), 1)))))];
   if (v.notes.trim()) parts.push(block(doc.notes, v.notes));
   if (v.sign) parts.push(el('div', { className: 'two sign' }, block('Accepted by', ''), block('Date', '')));
+  if (v.badge) parts.push(el('p', { className: 'made' }, 'Made with ', el('a', { href: 'https://gigsums.github.io/invoice-generator/', target: '_blank', rel: 'noopener', textContent: 'GigSums' }), ' · gigsums.github.io'));
   paper.replaceChildren(...parts);
-  store.set(type, { v, items: all.map(i => i.raw) }); store.set('cur', v.cur); if (v.from.trim()) store.set('from', v.from);
+  store.set(type, { v, items: all.map(i => i.raw) }); store.set('cur', v.cur); store.set('badge', v.badge); if (v.from.trim()) store.set('from', v.from);
 }
 function reset() {
   for (const i of $$('[data-day]', form)) i.defaultValue = isoDay(+i.dataset.day);
@@ -40,6 +41,7 @@ const saved = store.get(type);
 reset(); if (store.get('cur')) form.elements.cur.value = store.get('cur');
 if (saved) { fillForm(form, saved.v); saved.items.forEach(i => addItem(...i)); } else { addItem('Website design', 1, 1200); form.elements.from.value = store.get('from') || store.get('invoice')?.v.from || ''; }
 if (!list.rows.length) addItem();
+if (store.get('badge') === false) form.elements.badge.checked = false; // one choice for invoices, estimates and receipts
 form.addEventListener('input', draw); form.addEventListener('submit', e => e.preventDefault());
 $('#logo').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
@@ -55,7 +57,7 @@ act('next', () => {
   form.elements.number.value = form.elements.number.value.replace(/(\d+)(\D*)$/, (_, d, t) => String(+d + 1).padStart(d.length, '0') + t);
   form.elements.issued.value = isoDay(0); if (doc.end) form.elements.due.value = isoDay(doc.endDays); else form.elements.ref.value = ''; list.replaceChildren(); addItem(); draw();
 });
-act('clear', () => { if (!confirm(`Clear this ${type}, your saved details and logo from this browser?`)) return; logo = ''; store.del('logo'); store.del('from'); reset(); addItem(); draw(); });
+act('clear', () => { if (!confirm(`Clear this ${type}, your saved details and logo from this browser?`)) return; logo = ''; store.del('logo'); store.del('from'); store.del('badge'); reset(); addItem(); draw(); });
 if (doc.next) act('convert', () => { // carry the client, items and tax into the next document
   const to = DOCS[doc.next], there = store.get(doc.next), v = rawForm(form);
   if (there?.v.to?.trim() && there.v.to !== v.to && !confirm(`This replaces the ${doc.next} for another client saved in this browser. Continue?`)) return;
